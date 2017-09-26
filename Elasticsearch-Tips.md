@@ -1,5 +1,17 @@
 Some handy snippets for Elasticsearch:
 
+
+### Get All data from an index
+```
+GET /gingerbread/_search
+```
+
+### Get Data from multiple indices
+```
+GET /gingerbread,gingerbread-v2/_search
+```
+
+
 ### Search for particular words in a field
 ```json
 GET /gingerbread/posts/_search
@@ -75,6 +87,38 @@ GET /gingerbread/posts/_search
 
 ```
 
+### Sort searches
+sorts by most recent first rather than by relevance score
+```json
+GET gingerbread/posts/_search
+{
+  "query": {
+    "match": {
+      "body": "hello"
+    }
+  },
+  "sort": {
+    "date": { "order": "desc" }
+  }
+}
+```
+
+### Multi Sort
+First orders by `date` and if date fields are the same orders by `_score`
+```json
+GET gingerbread/posts/_search
+{
+  "query": {
+    "match": {
+      "body": "hello"
+    }
+  },
+  "sort": [
+    { "date": { "order": "desc" } },
+    { "_score": { "order": "desc" } }
+  ]
+}
+```
 
 ## Aggregations
 
@@ -181,4 +225,3 @@ GET /gingerbread/posts/_search
   }
 }
 ```
-
