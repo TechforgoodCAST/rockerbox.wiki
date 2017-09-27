@@ -196,6 +196,84 @@ GET gingerbread/posts/_search
 }
 ```
 
+### Tie breakers
+Same as above but rather than just picking the first matching clause it weights the other matching ones with a value and adds them all together
+`tie_breaker` must be a floating point between `0` and `1`
+```json
+GET gingerbread/posts/_search
+{
+  "query": {
+    "dis_max": {
+      "queries": [
+        { "match": { "body": "hello there" } },
+        { "match": { "title": "hello there" } }
+      ],
+      "tie_breaker": 0.3
+    }
+  }
+}
+```
+
+### With Multi Match
+The above query could be re-written in multi match
+```json
+GET gingerbread/posts/_search
+{
+  "multi_match": {
+    "query": "hello there",
+    "type": "best_fields",
+    "fields": ["title", "body"],
+    "tie_breaker": 0.3,
+    "minimum_should_match": "30%"
+  }
+}
+```
+
+## Matching Different Signals
+
+You can set up sub fields on each field that can be analyzed differently  
+e.g. you could have an english analyzer on `title` and a standard analyzer on `title.std`
+
+```json
+PUT gingerbread
+{
+  "mappings": {
+    "posts": {
+      "properties": {
+        "title": {
+          "type": "text",
+          "analyzer": "english",
+          "fields": {
+            "std": {
+              "type": "text",
+              "analyzer": "standard"
+            }
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+These can then be used to boost the relevance of exact searches whilst still including normalised words in the english analyzer
+e.g.:
+
+```json
+GET gingerbread/posts/_search
+{
+  "query": {
+    "multi_match": {
+      "query": "jumping rabbits",
+      "type": "most_fields",
+      "fields": ["title", "title.std"]
+    }
+  }
+}
+```
+Will score "jumping rabbits" higher than "jump rabbit"  
+Adding a `^2` to a field will boost it's relevance relative to other fields
+ 
 ## Aggregations
 
 ### Group documents by term
