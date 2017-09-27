@@ -120,6 +120,82 @@ GET gingerbread/posts/_search
 }
 ```
 
+### Minimum percentage match
+A document must match the percentage of words in the query to be considered relevant  
+The 75% gets rounded down to 66.6% so two of the 3 words must appear in the `body`
+```json
+GET gingerbread/posts/_search
+{
+  "query": {
+    "match": {
+      "body": "coping hard difficult",
+      "minimum_should_match": "75%"
+    }
+  }
+}
+```
+
+### Minimum number should match
+if should is the only clause, specifies a minimum number of sub clauses that need to match
+```json
+GET gingerbread/posts/_search
+{
+  "query": {
+    "bool": {
+      "should": [
+        { "match": { "title": "difficult" } },
+        { "match": { "body": "coping" } },
+        { "match": { "body": "tough" } } 
+      ],
+      "minimum_should_match": 2
+    }
+  }
+}
+```
+
+### Boost results of a should clause
+```json
+GET gingerbread/_search
+{
+  "query": {
+    "bool": {
+      "must": {
+        "match": {
+          "body": {
+            "query": "hello there",
+            "operator": "and"
+          }
+        }
+      },
+      "should": {
+        "match": {
+          "body":{
+            "query": "tough",
+            "boost": 3
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+### Disjunction Max Query
+Kind of like a should with OR - each match is scored individually (rather than relevance for hello in body and there in title)
+```json
+GET gingerbread/posts/_search
+{
+  "query": {
+    "dis_max": {
+      "queries": [
+        { "match": { "body": "hello there" } },
+        { "match": { "title": "hello there" } }
+      ]
+    }
+  }
+}
+```
+
 ## Aggregations
 
 ### Group documents by term
