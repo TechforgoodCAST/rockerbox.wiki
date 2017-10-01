@@ -356,7 +356,7 @@ However it's more performant to do this at index time if possible (increases siz
 ```json
 PUT gingerbread
 {
-  "settings" {
+  "settings": {
     "number_of_shards": 1,
     "analysis": {
       "filter": {
