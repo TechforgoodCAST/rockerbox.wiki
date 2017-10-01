@@ -295,7 +295,7 @@ PUT gingerbread
           "copy_to": "full_name"
         },
         "full_name": {
-          type: "text"
+          "type": "text"
         }
       }
     }
