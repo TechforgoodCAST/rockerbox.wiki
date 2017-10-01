@@ -273,6 +273,115 @@ GET gingerbread/posts/_search
 ```
 Will score "jumping rabbits" higher than "jump rabbit"  
 Adding a `^2` to a field will boost it's relevance relative to other fields
+
+
+### Cross Field Search
+
+To match specifically on multiple fields (say something like a person's full name, address and phonenumber), often the best solution is to add a custom field  
+Use `copy_to` in the mappings to achieve this
+
+```json
+PUT gingerbread
+{
+  "mappings": {
+    "post": {
+      "properties": {
+        "first_name": {
+          "type": "text",
+          "copy_to": "full_name"
+        },
+        "last_name": {
+          "type": "text",
+          "copy_to": "full_name"
+        },
+        "full_name": {
+          type: "text"
+        }
+      }
+    }
+  }
+}
+```
+
+This can also be done at the query level using `cross_fields`
+
+```json
+GET gingerbread/posts/_search
+{
+  "query": {
+    "multi_match": {
+      "query": "gingerbread poppy",
+      "type": "cross_fields",
+      "operator": "and",
+      "fields": ["first_name", "last_name"]
+    }
+  }
+}
+```
+
+### Flexible Match Phrase
+
+The slop parameter tells how far appart terms are allowed to be whilst still considering the document a match
+
+```json
+GET gingerbread/posts/_search
+{
+  "query": {
+    "match_phrase": {
+      "body": {
+        "query": "just too much",
+        "slop": 5
+      }
+    }
+  }
+}
+```
+
+
+### Search as you type match
+
+```json
+GET gingerbread/posts/_search
+{
+  "query": {
+    "match_phrase_prefxix": {
+      "body": "just too much"
+    }
+  }
+}
+```
+
+However it's more performant to do this at index time if possible (increases size of index but faster queries)
+
+```json
+PUT gingerbread
+{
+  "settings" {
+    "number_of_shards": 1,
+    "analysis": {
+      "filter": {
+        "autocomplete_filter": {
+          "type": "edge_ngram",
+          "min_gram": 1,
+          "max_gram": 20
+        }
+      },
+      "analyzer": {
+        "autocomplete": {
+          "type": "custom",
+          "tokenizer": "standard",
+          "filter": [
+            "lowercase",
+            "autocomplete_filter"
+          ]
+        }
+      }
+    }
+  }
+}
+```
+
+completion suggester is also a more efficient option - https://www.elastic.co/guide/en/elasticsearch/reference/2.4/search-suggesters-completion.html
  
 ## Aggregations
 
